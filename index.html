@@ -17,11 +17,49 @@
       font-size: 0.75rem;
       letter-spacing: 0.2em;
     }
+    #calendar {
+      position: fixed;
+      bottom: 2rem;
+      left: 2rem;
+      font-family: monospace;
+      color: rgba(255,255,255,0.85);
+      text-shadow: 0 0 12px rgba(100,220,180,0.4);
+      pointer-events: none;
+      max-width: 320px;
+    }
+    #cal-date {
+      font-size: 1rem;
+      font-weight: bold;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(180,255,220,0.7);
+      margin-bottom: 0.6rem;
+    }
+    .cal-event {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 0.8rem;
+      line-height: 1.7;
+      opacity: 0.75;
+    }
+    .cal-time {
+      color: rgba(140,220,200,0.8);
+      min-width: 4.5rem;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .cal-title {
+      color: rgba(255,255,255,0.8);
+    }
   </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="label">nyx</div>
+<div id="calendar">
+  <div id="cal-date"></div>
+  <div id="cal-events"></div>
+</div>
 <script>
 const vert = `#version 300 es
 in vec2 a;
@@ -199,6 +237,34 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// --- Calendar overlay ---
+function fmtTime(iso, allDay) {
+  if (allDay) return "all day";
+  return new Date(iso).toLocaleTimeString("en-US", {
+    hour: "numeric", minute: "2-digit", timeZone: "America/Chicago"
+  }).toLowerCase();
+}
+
+async function loadEvents() {
+  try {
+    const res = await fetch("/api/events");
+    const { date, events } = await res.json();
+    document.getElementById("cal-date").textContent = date;
+    const container = document.getElementById("cal-events");
+    container.innerHTML = events.map(e => `
+      <div class="cal-event">
+        <span class="cal-time">${fmtTime(e.starts_at, e.all_day)}</span>
+        <span class="cal-title">${e.summary}</span>
+      </div>
+    `).join("");
+  } catch (e) {
+    console.warn("Calendar fetch failed", e);
+  }
+}
+
+loadEvents();
+setInterval(loadEvents, 15 * 60 * 1000);
 </script>
 </body>
 </html>

@@ -80,6 +80,16 @@ Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
 
+    // Proxy /lilbudmaker/* to the lilbudmaker server on port 3400
+    if (url.pathname.startsWith("/lilbudmaker")) {
+      const upstream = new URL(req.url);
+      const lilbudmakerHost = process.env.LILBUDMAKER_HOST ?? "host.docker.internal";
+      upstream.hostname = lilbudmakerHost;
+      upstream.port = "3400";
+      upstream.protocol = "http:";
+      return fetch(new Request(upstream.toString(), req));
+    }
+
     if (url.pathname === "/api/events") {
       try {
         const events = await fetchEvents();
